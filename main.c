@@ -1,10 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 #define N_ARGS 2
 #define VERMELHO "\x1b[31m"
 #define RESET "\x1b[0m"
 #define RS RESET "\n"
+#define BL printf("\n");
 
 char* caminho;
 int variaveis;
@@ -15,6 +17,7 @@ typedef struct clausula {
 } Clausula;
 
 Clausula* clausulas;
+int* solucao;
 
 void initVars(int argc, char ** argv) {
 	caminho = argv[1];
@@ -24,6 +27,14 @@ void initClausulas() {
 	clausulas = (Clausula*) malloc(sizeof(Clausula)*n_clausulas);
 }
 
+void initSolucao() {
+	solucao = (int*) malloc(sizeof(int)*variaveis);
+	int i;
+	for(i = 0; i < variaveis; i++) 
+		solucao[i] = rand() % 2;
+}
+
+
 void printClausulas() {
 	int i;
 	for(i = 0; i < n_clausulas; i++) {
@@ -32,6 +43,15 @@ void printClausulas() {
 		if(i < n_clausulas - 1) printf(" AND\n");
 		else printf("\n");
 	}
+	BL
+}
+
+void printSolucao() {
+	int i;
+	for(i = 0; i < variaveis; i++) {
+		printf("%d", solucao[i]);
+	}
+	BL
 }
 
 void lerArquivo() {
@@ -76,6 +96,10 @@ int main(int argc, char ** argv) {
 	initVars(argc, argv);
 	lerArquivo();
 	printClausulas();
+
+	srand(time(NULL));
+	initSolucao();
+	printSolucao();
 	limparMemoria();
 	return 0;
 }
