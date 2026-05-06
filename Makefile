@@ -21,3 +21,6 @@ $(TARGET): $(OBJS)
 # Limpeza
 clean:
 	rm -f $(OBJS) $(TARGET)
+
+run: $(TARGET)
+	./$(TARGET)
