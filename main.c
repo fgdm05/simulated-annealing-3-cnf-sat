@@ -3,13 +3,15 @@
 #include <time.h>
 #include <math.h>
 
-#define N_ARGS 2
+#define N_ARGS 3
 #define VERMELHO "\x1b[31m"
 #define RESET "\x1b[0m"
 #define RS RESET "\n"
 #define BL printf("\n");
+#define ll long long
 
 char* caminho;
+long long iteracoes;
 int variaveis;
 int n_clausulas;
 
@@ -24,6 +26,8 @@ int* backup;
 
 void initVars(int argc, char ** argv) {
 	caminho = argv[1];
+	char* null;
+	iteracoes = strtoll(argv[2], &null, 10);
 }
 
 void initClausulas() {
@@ -125,10 +129,27 @@ int energy() {
 }
 
 
-// vizinho: flip aleatório
+void escreverArquivo(int energia, ll iteracao) {
+	FILE* file = fopen("saida.csv", "a");
+	if(file == NULL) {
+		fprintf(stderr, VERMELHO "Arquivo não aberto" RS);
+		exit(3);
+	}
+
+	fprintf(file, "%d;%lld\n", energia, iteracao);
+
+	fclose(file);
+}
+
+
+
 void neighbor() {
+    
+
     int v = rand() % variaveis;
     solucao[v] = !solucao[v];
+
+
 }
 
 
@@ -137,6 +158,7 @@ int main(int argc, char ** argv) {
 
 	if(argc < N_ARGS) {
 		fprintf(stderr, VERMELHO "Argumentos inválidos\n" RS);
+		fprintf(stderr, VERMELHO "%s %s %s" RS, argv[0], argv[1], argv[2]);
 		return 1;
 	}
 	initVars(argc, argv);
@@ -147,7 +169,7 @@ int main(int argc, char ** argv) {
 
 	double T = 10.0;
     double alpha = 0.95;
-    int max_iter = 100;
+    ll max_iter = iteracoes;
 
 	srand(time(NULL));
 
@@ -160,17 +182,18 @@ int main(int argc, char ** argv) {
 	
 	int best_energy = energy();
 	initArray(&backup, variaveis);
-
+	remove("saida.csv");
+	ll it = 0;
 	while (T > 0.001) {
-        for (int i = 0; i < max_iter; i++) {
+        for (ll i = 0; i < max_iter; i++) {
 
             int current_energy = energy();
-
+            escreverArquivo(current_energy, it);
             
             copiarEstado(backup, solucao);
-
-            neighbor();
-
+	            
+	            neighbor();
+            
             int new_energy = energy();
             int delta = new_energy - current_energy;
 
@@ -187,6 +210,7 @@ int main(int argc, char ** argv) {
             }
 
             if (best_energy == 0) break;
+            it++;
         }
 
         T *= alpha;
@@ -195,8 +219,8 @@ int main(int argc, char ** argv) {
 
     printf("Solução:\n");
     for (int i = 0; i < variaveis; i++)
-        printf("x%d = %d\n", i + 1, best[i]);
-
+        printf("%d", best[i]);
+    BL
 	limparMemoria();
     return 0;
 }
