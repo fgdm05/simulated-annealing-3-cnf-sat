@@ -4,6 +4,12 @@ TARGET = main
 # Compilador
 CC = gcc
 
+# Flags de compilação
+
+
+# Flags de link (bibliotecas)
+LDFLAGS = -lm
+
 # Pega TODOS os arquivos .c da pasta
 SRCS = $(wildcard *.c)
 
@@ -12,7 +18,7 @@ OBJS = $(SRCS:.c=.o)
 
 # Regra principal
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -o $(TARGET) $(OBJS)
+	$(CC) $(CFLAGS) -o $(TARGET) $(OBJS) $(LDFLAGS)
 
 # Regra genérica
 %.o: %.c
@@ -22,5 +28,6 @@ $(TARGET): $(OBJS)
 clean:
 	rm -f $(OBJS) $(TARGET)
 
+# Execução
 run: $(TARGET)
 	./$(TARGET)
