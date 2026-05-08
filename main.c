@@ -3,7 +3,7 @@
 #include <time.h>
 #include <math.h>
 
-#define N_ARGS 3
+#define N_ARGS 4
 #define VERMELHO "\x1b[31m"
 #define RESET "\x1b[0m"
 #define RS RESET "\n"
@@ -14,6 +14,7 @@ char* caminho;
 long long iteracoes;
 int variaveis;
 int n_clausulas;
+int formula;
 
 typedef struct clausula {
 	int a, b, c, conj;
@@ -24,10 +25,12 @@ int* solucao;
 int* best;
 int* backup;
 
+
 void initVars(int argc, char ** argv) {
 	caminho = argv[1];
 	char* null;
 	iteracoes = strtoll(argv[2], &null, 10);
+	formula = atoi(argv[3]);
 }
 
 void initClausulas() {
@@ -144,12 +147,52 @@ void escreverArquivo(int energia, ll iteracao) {
 
 
 void neighbor() {
-    
-
     int v = rand() % variaveis;
     solucao[v] = !solucao[v];
+}
 
+double temperatura(ll i, ll n, double T0, double TN) {
+	double A, B;
+	switch(formula) {
+		case 0:
+			return T0 - i * (T0 - TN) / n;
+		break;
+		case 1:
+			return T0 * pow((TN / T0), ((double)i/n));
+			break;
+		case 2: 
+			A = ((T0 - TN) * (n+1.0))/n;
+			B = T0 - A;
+			return A / (i + 1.0) + B;
+		break;
+		case 3:
+			A = log(T0 - TN) / log(n);
+			return T0 - pow(i, A);
+		break;
+		case 4:
+			return (T0 - TN) / (1.0 + exp(.3*(i-n/2))) + TN;
+			break;
+		case 5:
+			return .5*(T0-TN)*(1.0+cos(i*M_PI/n)) + TN;
+			break;
+		case 6:
+			return .5*(T0-TN)*(1.0-tanh((10.0*i)/n -5.0))+TN;
+			break;
+		case 7:
+			return (T0-TN)/(cosh((10.0*i)/n)) + TN;
+			break;
+		case 8:
+			A = (1.0/n) * log(T0/TN);
+			return T0*exp(-A*i);
+			break;
+		case 9:
+			A = (1.0/pow(n,2.0))*log(T0/TN);
+			return T0 * exp(-A*pow(i, 2.0));
+			break;
+		default:
+		return TN;
 
+	}
 }
 
 
@@ -186,7 +229,7 @@ int main(int argc, char ** argv) {
 	ll it = 0;
 	while (T > 0.001) {
         for (ll i = 0; i < max_iter; i++) {
-
+        	T = temperatura(i, max_iter, T, .001);
             int current_energy = energy();
             escreverArquivo(current_energy, it);
             
@@ -213,7 +256,7 @@ int main(int argc, char ** argv) {
             it++;
         }
 
-        T *= alpha;
+        
     }
 	printf("Melhor energia (cláusulas não satisfeitas): %d\n", best_energy);
 
