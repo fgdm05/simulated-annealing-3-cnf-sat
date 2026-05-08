@@ -1,21 +1,71 @@
 import csv
+import sys
+import os
 import matplotlib.pyplot as plt
-x = []
-y = []
 
-with open('saida.csv') as File:
-  plots = csv.reader(File, delimiter = ';')
-  for row in plots:
-    x.append(int(row[0]))
-    y.append(int(row[1])) 
+print(sys.argv)
 
+if len(sys.argv) != 2:
+    print(f"Uso: python3 {sys.argv[0]} <pasta>")
+    exit(1)
 
-plt.plot(y, x, color='g', linestyle = "solid", marker='o', label = "Clausula")
-plt.xlabel('Iterações')
-plt.ylabel('Cláusulas não satisfeitas')
-plt.ylim(0, max(x))
-plt.title('Satisfação do Algoritmo SA para 3-SAT')
-plt.grid()
-plt.legend()
-plt.savefig('saida.png')
+pasta = sys.argv[1]
 
+# pega o nome da última pasta
+# exemplo: csv/uf250 -> uf250
+nome_pasta = os.path.basename(os.path.normpath(pasta))
+
+# cria img/uf250
+pasta_img = os.path.join("img", nome_pasta)
+
+os.makedirs(pasta_img, exist_ok=True)
+
+for arquivo in os.listdir(pasta):
+
+    if not arquivo.endswith(".csv"):
+        continue
+
+    x = []
+    y = []
+
+    caminho = os.path.join(pasta, arquivo)
+
+    with open(caminho) as File:
+
+        plots = csv.reader(File, delimiter=';')
+
+        for row in plots:
+            x.append(int(row[0]))  # energia
+            y.append(int(row[1]))  # iteração
+
+    plt.figure(figsize=(10, 5))
+
+    plt.plot(
+        y,
+        x,
+        color='g',
+        linestyle="solid",
+        marker='o',
+        label=arquivo.replace(".csv", "")
+    )
+
+    plt.xlabel('Iterações')
+    plt.ylabel('Cláusulas não satisfeitas')
+
+    plt.ylim(0, max(x))
+
+    plt.title(f'SA para 3-SAT - {arquivo}')
+
+    plt.grid()
+    plt.legend()
+
+    nome_img = arquivo.replace(".csv", ".png")
+
+    # salva em img/uf250/
+    caminho_img = os.path.join(pasta_img, nome_img)
+
+    plt.savefig(caminho_img)
+
+    plt.close()
+
+    print(f"Gerado: {caminho_img}")
