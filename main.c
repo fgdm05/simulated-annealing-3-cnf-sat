@@ -87,19 +87,12 @@ void lerArquivo() {
 		sscanf(linha, "%i %i %i %i", &atual->a, &atual->b, &atual->c, &atual->conj);
 
 		i++;
-		printf("%s", linha);
-
-
 	}
 
 	fclose(file);
 }
 
-void limparMemoria() {
-	free(clausulas);
-	free(best);
-	free(backup);
-}
+
 
 void copiarEstado(int* destino, int* origem) {
 	int i;
@@ -132,8 +125,8 @@ int energy() {
 }
 
 
-void escreverArquivo(int energia, ll iteracao) {
-	FILE* file = fopen("saida.csv", "a");
+void escreverArquivo(char* arquivo, int energia, ll iteracao) {
+	FILE* file = fopen(arquivo, "a");
 	if(file == NULL) {
 		fprintf(stderr, VERMELHO "Arquivo não aberto" RS);
 		exit(3);
@@ -195,24 +188,13 @@ double temperatura(ll i, ll n, double T0, double TN) {
 	}
 }
 
-
-int main(int argc, char ** argv) {
-	printf("Executando: " VERMELHO "%s %d" RS, argv[0], argc);
-
-	if(argc < N_ARGS) {
-		fprintf(stderr, VERMELHO "Argumentos inválidos\n" RS);
-		fprintf(stderr, VERMELHO "%s %s %s" RS, argv[0], argv[1], argv[2]);
-		return 1;
-	}
-	initVars(argc, argv);
-	lerArquivo();
-	printClausulas();
-
-		
-
+void simulated_annealing() {
+	ll it = 0;
 	double T = 10.0;
-    double alpha = 0.95;
+	double T0 = 10.0;
+	double TN = .001;
     ll max_iter = iteracoes;
+    char* arq_saida = malloc(sizeof(char)*255); sprintf(arq_saida, "csv/uf%d/formula_%d.csv", variaveis, formula);
 
 	srand(time(NULL));
 
@@ -225,13 +207,14 @@ int main(int argc, char ** argv) {
 	
 	int best_energy = energy();
 	initArray(&backup, variaveis);
-	remove("saida.csv");
-	ll it = 0;
-	while (T > 0.001) {
+	remove(arq_saida);
+
+
         for (ll i = 0; i < max_iter; i++) {
-        	T = temperatura(i, max_iter, T, .001);
+        	T = temperatura(i, max_iter, T0, TN);
             int current_energy = energy();
-            escreverArquivo(current_energy, it);
+            
+            escreverArquivo(arq_saida,current_energy, it);
             
             copiarEstado(backup, solucao);
 	            
@@ -257,13 +240,57 @@ int main(int argc, char ** argv) {
         }
 
         
-    }
+    
+    free(arq_saida);
 	printf("Melhor energia (cláusulas não satisfeitas): %d\n", best_energy);
 
     printf("Solução:\n");
     for (int i = 0; i < variaveis; i++)
         printf("%d", best[i]);
     BL
-	limparMemoria();
+}
+
+void limparMemoria() {
+	free(clausulas);
+	free(best);
+	free(backup);
+}
+void limparMemoriaSA() {
+    free(best);
+    free(backup);
+    free(solucao);
+}
+
+int main(int argc, char ** argv) {
+	printf("Executando: " VERMELHO "%s %d" RS, argv[0], argc);
+
+	if(argc < N_ARGS) {
+		fprintf(stderr, VERMELHO "Argumentos inválidos\n" RS);
+		fprintf(stderr, VERMELHO "%s %s %s" RS, argv[0], argv[1], argv[2]);
+		return 1;
+	}
+	initVars(argc, argv);
+	lerArquivo();
+	if(formula == -1) {
+		printf("Formula: TODAS\n");
+	} else {
+		printf("Formula: %i\n", formula);
+	}
+	//printClausulas();
+
+	if(formula == -1) {
+		for(formula = 0; formula <= 9; formula++) {
+			printf("Executando formula %i", formula);
+			simulated_annealing();free(solucao);
+			limparMemoriaSA();
+		}
+	} else {
+		simulated_annealing();
+		limparMemoria();
+		free(solucao);
+		
+	}
+	
+	
     return 0;
 }
