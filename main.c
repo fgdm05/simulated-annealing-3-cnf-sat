@@ -4,6 +4,7 @@
 #include <math.h>
 
 #define N_ARGS 4
+#define LBLUE "\033[1;34m"
 #define VERMELHO "\x1b[31m"
 #define RESET "\x1b[0m"
 #define RS RESET "\n"
@@ -92,14 +93,11 @@ void lerArquivo() {
 	fclose(file);
 }
 
-
-
 void copiarEstado(int* destino, int* origem) {
 	int i;
 	for(i = 0; i < variaveis; i++) 
 		destino[i] = origem[i];
 }
-
 
 // avalia cláusula
 int eval_clause(Clausula* cl) {
@@ -117,10 +115,9 @@ int eval_clause(Clausula* cl) {
 // energia = cláusulas não satisfeitas
 int energy() {
     int unsat = 0;
-    for (int i = 0; i < n_clausulas; i++) {
+    for (int i = 0; i < n_clausulas; i++) 
         if (!eval_clause(&clausulas[i]))
             unsat++;
-    }
     return unsat;
 }
 
@@ -131,9 +128,7 @@ void escreverArquivo(char* arquivo, int energia, ll iteracao) {
 		fprintf(stderr, VERMELHO "Arquivo não aberto" RS);
 		exit(3);
 	}
-
 	fprintf(file, "%d;%lld\n", energia, iteracao);
-
 	fclose(file);
 }
 
@@ -208,6 +203,9 @@ void simulated_annealing() {
 	int best_energy = energy();
 	initArray(&backup, variaveis);
 	remove(arq_saida);
+	FILE* arq = fopen(arq_saida, "w");
+	fprintf(arq, "c;0;%d\n", n_clausulas);
+	fclose(arq);
 
 
         for (ll i = 0; i < max_iter; i++) {
@@ -248,6 +246,8 @@ void simulated_annealing() {
     for (int i = 0; i < variaveis; i++)
         printf("%d", best[i]);
     BL
+    printf(LBLUE"%lli iteracoes\n" RESET, it);
+    BL
 }
 
 void limparMemoria() {
@@ -280,15 +280,14 @@ int main(int argc, char ** argv) {
 
 	if(formula == -1) {
 		for(formula = 0; formula <= 9; formula++) {
-			printf("Executando formula %i", formula);
-			simulated_annealing();free(solucao);
+			printf(VERMELHO"Executando formula %i\n" RESET, formula);
+			simulated_annealing();
 			limparMemoriaSA();
 		}
 	} else {
 		simulated_annealing();
 		limparMemoria();
 		free(solucao);
-		
 	}
 	
 	

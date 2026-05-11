@@ -5,7 +5,8 @@ import matplotlib.pyplot as plt
 
 print(sys.argv)
 
-if len(sys.argv) != 2:
+print(len(sys.argv))
+if len(sys.argv) < 3:
     print(f"Uso: python3 {sys.argv[0]} <pasta>")
     exit(1)
 
@@ -19,6 +20,9 @@ nome_pasta = os.path.basename(os.path.normpath(pasta))
 pasta_img = os.path.join("img", nome_pasta)
 
 os.makedirs(pasta_img, exist_ok=True)
+
+otimo = -1
+pior = -1
 
 for arquivo in os.listdir(pasta):
 
@@ -35,11 +39,16 @@ for arquivo in os.listdir(pasta):
         plots = csv.reader(File, delimiter=';')
 
         for row in plots:
+            if(row[0] == 'c'):
+              otimo = int(row[1])
+              pior = int(row[2])
+              continue
             x.append(int(row[0]))  # energia
             y.append(int(row[1]))  # iteração
 
     plt.figure(figsize=(10, 5))
-
+    print(f'Melhor: {otimo}, Pior: {pior}')
+    
     plt.plot(
         y,
         x,
@@ -51,8 +60,9 @@ for arquivo in os.listdir(pasta):
 
     plt.xlabel('Iterações')
     plt.ylabel('Cláusulas não satisfeitas')
-
-    plt.ylim(0, max(x))
+    #plt.ylim(0, pior)
+    pior = int(sys.argv[2])
+    plt.ylim(0, pior)
 
     plt.title(f'SA para 3-SAT - {arquivo}')
 
