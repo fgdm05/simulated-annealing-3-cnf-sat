@@ -28,6 +28,15 @@ $(TARGET): $(OBJS)
 clean:
 	rm -f $(OBJS) $(TARGET)
 
+clv:
+	rm -f csv/uf*/*
+
+climg:
+	rm -f img/uf*/*
+
+venv:
+	source ./venv/bin/activate
+
 # Execução
 run: $(TARGET)
 	./$(TARGET)

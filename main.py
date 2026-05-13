@@ -4,7 +4,8 @@ import os
 import matplotlib.pyplot as plt
 
 print(sys.argv)
-
+# argv[0] nome do arquivo
+# argv[1] nome da pasta de csv
 print(len(sys.argv))
 if len(sys.argv) < 3:
     print(f"Uso: python3 {sys.argv[0]} <pasta>")
@@ -23,12 +24,15 @@ os.makedirs(pasta_img, exist_ok=True)
 
 otimo = -1
 pior = -1
+arquivos = os.listdir(pasta)
+
+print(arquivos)
 
 for arquivo in os.listdir(pasta):
 
     if not arquivo.endswith(".csv"):
         continue
-
+    print('Arquivo '+ arquivo)
     x = []
     y = []
 
@@ -61,7 +65,8 @@ for arquivo in os.listdir(pasta):
     plt.xlabel('Iterações')
     plt.ylabel('Cláusulas não satisfeitas')
     #plt.ylim(0, pior)
-    pior = int(sys.argv[2])
+    #pior = int(sys.argv[2])
+    pior = int(max(x))
     plt.ylim(0, pior)
 
     plt.title(f'SA para 3-SAT - {arquivo}')

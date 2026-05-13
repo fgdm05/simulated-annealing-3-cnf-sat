@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <time.h>
 #include <math.h>
+#include <pthread.h>
+#include <sys/stat.h>
 
 #define N_ARGS 4
 #define LBLUE "\033[1;34m"
@@ -16,22 +18,29 @@ long long iteracoes;
 int variaveis;
 int n_clausulas;
 int formula;
+ll SAmax;
 
 typedef struct clausula {
 	int a, b, c, conj;
 } Clausula;
+typedef struct ta {
+	int formula;
+} ThreadArgs;
+
 
 Clausula* clausulas;
+/*
 int* solucao;
 int* best;
 int* backup;
-
+*/	
 
 void initVars(int argc, char ** argv) {
 	caminho = argv[1];
 	char* null;
 	iteracoes = strtoll(argv[2], &null, 10);
 	formula = atoi(argv[3]);
+	SAmax = strtoll(argv[4], &null, 10);
 }
 
 void initClausulas() {
@@ -42,10 +51,10 @@ void initArray(int** matrix, int n) {
 	*matrix = malloc(sizeof(int)*n);
 }
 
-void randomized(int* solucao, int n) {
+void randomized(int* solucao, int n, unsigned int* seed) {
 	int i;
 	for(i = 0; i < n; i++) 
-		solucao[i] = rand() % 2;
+		solucao[i] = rand_r(seed) % 2;
 }
 
 
@@ -59,7 +68,7 @@ void printClausulas() {
 	}
 	BL
 }
-
+/*
 void printSolucao() {
 	int i;
 	for(i = 0; i < variaveis; i++) {
@@ -67,7 +76,7 @@ void printSolucao() {
 	}
 	BL
 }
-
+*/
 void lerArquivo() {
 	FILE* file = fopen(caminho, "r");
 	if(file == NULL) {
@@ -100,7 +109,7 @@ void copiarEstado(int* destino, int* origem) {
 }
 
 // avalia cláusula
-int eval_clause(Clausula* cl) {
+int eval_clause(Clausula* cl, int* solucao) {
     int x = solucao[abs(cl->a) - 1];
     int y = solucao[abs(cl->b) - 1];
     int z = solucao[abs(cl->c) - 1];
@@ -113,33 +122,33 @@ int eval_clause(Clausula* cl) {
 }
 
 // energia = cláusulas não satisfeitas
-int energy() {
+int energy(int * solucao, Clausula* clausulas) {
     int unsat = 0;
     for (int i = 0; i < n_clausulas; i++) 
-        if (!eval_clause(&clausulas[i]))
+        if (!eval_clause(&clausulas[i], solucao))
             unsat++;
     return unsat;
 }
 
 
-void escreverArquivo(char* arquivo, int energia, ll iteracao) {
-	FILE* file = fopen(arquivo, "a");
+void escreverArquivo(char* arquivo, int energia, ll iteracao, FILE* file) {
+	
 	if(file == NULL) {
 		fprintf(stderr, VERMELHO "Arquivo não aberto" RS);
 		exit(3);
 	}
 	fprintf(file, "%d;%lld\n", energia, iteracao);
-	fclose(file);
+	
 }
 
 
 
-void neighbor() {
-    int v = rand() % variaveis;
+void neighbor(int* solucao, unsigned int* seed) {
+    int v = rand_r(seed) % variaveis;
     solucao[v] = !solucao[v];
 }
 
-double temperatura(ll i, ll n, double T0, double TN) {
+double temperatura(ll i, ll n, double T0, double TN, int formula) {
 	double A, B;
 	switch(formula) {
 		case 0:
@@ -183,62 +192,70 @@ double temperatura(ll i, ll n, double T0, double TN) {
 	}
 }
 
-void simulated_annealing() {
+void simulated_annealing(int run, int formula, unsigned int* seed) {
+	int* solucao;
+	int* best;
+	int* backup;
 	ll it = 0;
 	double T = 10.0;
 	double T0 = 10.0;
 	double TN = .001;
     ll max_iter = iteracoes;
-    char* arq_saida = malloc(sizeof(char)*255); sprintf(arq_saida, "csv/uf%d/formula_%d.csv", variaveis, formula);
+    char* arq_saida = malloc(sizeof(char)*255); 
+    sprintf(arq_saida, "csv/uf%d/run_%d_formula_%d.csv", variaveis, run, formula);
 
-	srand(time(NULL));
+	//srand(time(NULL));
 
 	
 	initArray(&solucao, variaveis);
-	randomized(solucao, variaveis);
+	randomized(solucao, variaveis, seed);
 	
 	initArray(&best, variaveis);
 	copiarEstado(best, solucao);
 	
-	int best_energy = energy();
+	int best_energy = energy(solucao, clausulas);
 	initArray(&backup, variaveis);
 	remove(arq_saida);
 	FILE* arq = fopen(arq_saida, "w");
 	fprintf(arq, "c;0;%d\n", n_clausulas);
-	fclose(arq);
+	
 
 
         for (ll i = 0; i < max_iter; i++) {
-        	T = temperatura(i, max_iter, T0, TN);
-            int current_energy = energy();
+        	T = temperatura(i, max_iter, T0, TN, formula);
+        	ll sem_melhoria = 0;
+            while(sem_melhoria < SAmax) {
+            	int current_energy = energy(solucao, clausulas);
             
-            escreverArquivo(arq_saida,current_energy, it);
-            
-            copiarEstado(backup, solucao);
+	            escreverArquivo(arq_saida,current_energy, it, arq);
+	            copiarEstado(backup, solucao);	   
+		        neighbor(solucao, seed);
 	            
-	            neighbor();
-            
-            int new_energy = energy();
-            int delta = new_energy - current_energy;
+	            int new_energy = energy(solucao, clausulas);
+	            int delta = new_energy - current_energy;
 
-            if (delta < 0) {
-                if (new_energy < best_energy) {
-                    best_energy = new_energy;
-                    copiarEstado(best, solucao);
-                }
-            } else {
-                double r = (double)rand() / RAND_MAX;
-                if (r > exp(-delta / T)) {
-                    copiarEstado(solucao, backup);
-                }
+	            if (delta < 0) {
+	                if (new_energy < best_energy) {
+	                    best_energy = new_energy;
+	                    copiarEstado(best, solucao);
+	                    sem_melhoria = 0;
+	                }
+	            } else {
+	                double r = (double)rand_r(seed) / RAND_MAX;
+	                if (r > exp(-delta / T)) {
+	                    copiarEstado(solucao, backup);
+	                    sem_melhoria++;
+	                }
+	            }
+
+	            if (best_energy == 0) break;
+	            it++;
             }
-
-            if (best_energy == 0) break;
-            it++;
         }
 
         
-    
+    fclose(arq);
+   
     free(arq_saida);
 	printf("Melhor energia (cláusulas não satisfeitas): %d\n", best_energy);
 
@@ -248,18 +265,45 @@ void simulated_annealing() {
     BL
     printf(LBLUE"%lli iteracoes\n" RESET, it);
     BL
-}
 
+    free(solucao);
+    free(best);
+    free(backup);
+}
+/*
 void limparMemoria() {
 	free(clausulas);
 	free(best);
 	free(backup);
 }
+*/
+/*
 void limparMemoriaSA() {
     free(best);
     free(backup);
     free(solucao);
+}*/
+
+void* thread_formula(void* arg) {
+    ThreadArgs* args = (ThreadArgs*) arg;
+
+    int formula_local = args->formula;
+
+	unsigned int seed = time(NULL) ^ (unsigned int) pthread_self();
+    printf(VERMELHO "Thread formula %d iniciada\n" RESET, formula_local);
+
+    for(int i = 0; i <= 9; i++)
+        simulated_annealing(i, formula_local, &seed);
+    
+
+    printf(LBLUE "Thread formula %d terminou\n" RESET, formula_local);
+
+    free(args);
+
+    pthread_exit(NULL);
 }
+
+
 
 int main(int argc, char ** argv) {
 	printf("Executando: " VERMELHO "%s %d" RS, argv[0], argc);
@@ -278,16 +322,37 @@ int main(int argc, char ** argv) {
 	}
 	//printClausulas();
 
+	pthread_t threads[10];
+	mkdir("csv", 0777);
+	char pasta[64];
+	sprintf(pasta, "csv/uf%d", variaveis);
+	mkdir(pasta, 0777);
 	if(formula == -1) {
-		for(formula = 0; formula <= 9; formula++) {
-			printf(VERMELHO"Executando formula %i\n" RESET, formula);
-			simulated_annealing();
-			limparMemoriaSA();
-		}
+		
+			int i;
+			for(i = 0; i <= 9; i++) {
+				printf(VERMELHO"Executando formula %i\n" RESET, formula);
+			
+				ThreadArgs* args = malloc(sizeof(ThreadArgs));
+				args->formula = i;
+				
+				if(pthread_create(&threads[i], NULL, thread_formula, args) != 0) {
+					fprintf(stderr, "\nErro criando thread\n" );
+					exit(1);
+				}
+
+				//simulated_annealing(i);
+			}
+			for(int f = 0; f <= 9; f++) {
+    	    	pthread_join(threads[f], NULL);
+    		}
+			free(clausulas);
+			//limparMemoriaSA();
+		
 	} else {
-		simulated_annealing();
-		limparMemoria();
-		free(solucao);
+		//simulated_annealing(0);
+		//limparMemoria();
+		//free(solucao);
 	}
 	
 	
